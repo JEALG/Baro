@@ -11,9 +11,9 @@
 	},
 	"licence": "AGPL",
 	"author": "JAG",
-	"require": "4.3",
+	"require": "4.6",
 	"os": {
-		"min": 11,
+		"min": 12,
 		"max": ""
 	},
 	"category": "weather",
