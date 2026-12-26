@@ -26,60 +26,99 @@ $('#div_pageContainer').off('click','.listCmdActionOther').on('click','.listCmdA
 	var el = $(this);
 	jeedom.cmd.getSelectModal({cmd: {type: 'info',subType : 'numeric'}}, function (result) {
 	  el.closest('.input-group').find('input').value(result.human);
+	  baroShowValues();
 	});
 });
 
-$('#bt_autoDEL_eq').on('click', function () {
-	var dialog_title = '{{Recréer les commandes}}';
-	var dialog_message = '<form class="form-horizontal" onsubmit="return false;">';
-	dialog_title = '{{Recréer les commandes}}';
-	dialog_message += '<label class="lbl lbl-warning" for="name">{{Attention, cela va supprimer les commandes existantes.}}</label> ';
-	dialog_message += '</form>';
-	bootbox.dialog({
-		title: dialog_title,
-		message: dialog_message,
-		buttons: {
-			"{{Annuler}}": {
-				className: "btn-danger",
-				callback: function () {}
-			},
-			success: {
-				label: "{{Démarrer}}",
-				className: "btn-success",
-				callback: function () {
-					bootbox.confirm('{{Etes-vous sûr de vouloir récréer toutes les commandes ? Cela va supprimer les commandes existantes}}', function (result) {
-						if (result) {
-							$.ajax({
-								type: "POST",
-								url: "plugins/baro/core/ajax/baro.ajax.php",
-								data: {
-									action: "autoDEL_eq",
-									id: $('.eqLogicAttr[data-l1key=id]').value(),
-								},
-								dataType: 'json',
-								error: function (request, status, error) {
-									handleAjaxError(request, status, error);
-								},
-								success: function (data) {
-									if (data.state != 'ok') {
-										$('#div_alert').showAlert({
-											message: data.result,
-											level: 'danger'
-										});
-										return;
-									}
-									$('#div_alert').showAlert({
-										message: '{{Opération réalisée avec succès}}',
-										level: 'success'
-									});
-									$('.eqLogicDisplayCard[data-eqLogic_id=' + $('.eqLogicAttr[data-l1key=id]').value() + ']').click();
-								}
-							});
-						}
-					});
+/*
+* Valeur actuelle des commandes choisies (pression), affichée après chaque champ
+*/
+function baroShowValues() {
+	var values = {};
+	document.querySelectorAll('.baroValue').forEach(function (span) {
+		var input = document.querySelector('.eqLogicAttr[data-l1key=configuration][data-l2key=' + span.getAttribute('data-key') + ']');
+		var value = input ? input.value.trim() : '';
+		span.textContent = '';
+		span.className = 'baroValue';
+		var hist = span.parentNode.querySelector('.baroHist');
+		if (hist) hist.remove();
+		if (value !== '') values[span.getAttribute('data-key')] = value;
+	});
+	if (Object.keys(values).length === 0) return;
+	$.ajax({
+		type: 'POST',
+		url: 'plugins/baro/core/ajax/baro.ajax.php',
+		data: {action: 'getValues', values: JSON.stringify(values)},
+		dataType: 'json',
+		global: false,
+		success: function (data) {
+			if (data.state != 'ok') return;
+			Object.keys(data.result).forEach(function (key) {
+				var span = document.querySelector('.baroValue[data-key=' + key + ']');
+				if (!span) return;
+				var result = data.result[key];
+				if (result === null) {
+					span.textContent = '{{Commande introuvable}}';
+					span.className = 'baroValue label label-danger';
+				} else {
+					span.textContent = (result.value === '' ? '-' : result.value) + (result.unit ? ' ' + result.unit : '');
+					span.className = 'baroValue label label-info';
+					// Historique de la pression (nécessaire au calcul de la tendance) : coche verte si activé, croix rouge sinon
+					// (icône précédente retirée : plusieurs demandes peuvent arriver pour le même champ)
+					var oldHist = span.parentNode.querySelector('.baroHist');
+					if (oldHist) oldHist.remove();
+					if (key == 'pression') {
+						var icon = document.createElement('i');
+						icon.className = 'baroHist fas ' + (result.hist == 1 ? 'fa-check-circle' : 'fa-times-circle');
+						icon.style.color = (result.hist == 1) ? '#5cb85c' : '#d9534f';
+						icon.style.marginLeft = '6px';
+						icon.title = (result.hist == 1) ? '{{Historique de la commande activé}}' : '{{Historique de la commande non activé : nécessaire au calcul de la tendance}}';
+						span.parentNode.appendChild(icon);
+					}
 				}
-			},
+			});
 		}
+	});
+}
+
+// Saisie à la main d'une commande dans un champ
+$('#div_pageContainer').off('change', '.eqLogicAttr[data-l1key=configuration][data-l2key=pression]').on('change', '.eqLogicAttr[data-l1key=configuration][data-l2key=pression]', baroShowValues);
+
+// Chargement de l'équipement (appelé par le core une fois les champs remplis)
+function printEqLogic(_eqLogic) {
+	baroShowValues();
+}
+
+$('#bt_autoDEL_eq').on('click', function () {
+	// Confirmation (jeeDialog du core) puis suppression des commandes de l'équipement
+	jeeDialog.confirm('{{Etes-vous sûr de vouloir récréer toutes les commandes ? Cela va supprimer les commandes existantes}}', function (result) {
+		if (!result) return;
+		$.ajax({
+			type: "POST",
+			url: "plugins/baro/core/ajax/baro.ajax.php",
+			data: {
+				action: "autoDEL_eq",
+				id: $('.eqLogicAttr[data-l1key=id]').value(),
+			},
+			dataType: 'json',
+			error: function (request, status, error) {
+				handleAjaxError(request, status, error);
+			},
+			success: function (data) {
+				if (data.state != 'ok') {
+					jeedomUtils.showAlert({
+						message: data.result,
+						level: 'danger'
+					});
+					return;
+				}
+				jeedomUtils.showAlert({
+					message: '{{Opération réalisée avec succès}}',
+					level: 'success'
+				});
+				$('.eqLogicDisplayCard[data-eqLogic_id=' + $('.eqLogicAttr[data-l1key=id]').value() + ']').click();
+			}
+		});
 	});
 });
 
@@ -143,7 +182,7 @@ function addCmdToTable(_cmd) {
 		id: $('.eqLogicAttr[data-l1key=id]').value(),
 		filter: { type: 'info' },
 		error: function (error) {
-			$('#div_alert').showAlert({ message: error.message, level: 'danger' })
+			jeedomUtils.showAlert({ message: error.message, level: 'danger' })
 		},
 		success: function (result) {
 			tr.find('.cmdAttr[data-l1key=value]').append(result)

@@ -1,0 +1,76 @@
+{
+    // Commandes des équipements Tendance Baro, créées dans cet ordre par baro::createCommands (même format que les fichiers du plugin Freebox_OS).
+    // Textes à traduire entre doubles accolades : traduits par translate::exec avec les traductions de ce fichier (core/i18n, clé plugins/baro/core/config/json/cmd/baro.json).
+    // Lignes commençant par // : commentaires, retirés avant la lecture (une virgule en fin de liste est acceptée).
+    //
+    // Clés d'une commande :
+    // - name : nom de la commande (texte à traduire)
+    // - logicalId : identifiant de la commande (ne jamais le changer sur une commande existante)
+    // - type : info ou action ; subtype : binary, numeric, string, other
+    // - template : widget de la commande (ex. core::line, default, baro::tendance) ; unit : unité (commandes numériques)
+    // - generic_type : type générique (ex. WEATHER_TEMPERATURE, SIREN_STATE)
+    // - visible : commande affichée ; historized : commande historisée (jamais pour une commande string)
+    // - display : affichage de la commande
+    //   - icon : classes de l'icône (ex. fas fa-tint icon_blue)
+    //   - lineBefore : retour à la ligne avant le widget
+    //   - iconName : afficher l'icône et le nom ; hideName : nom masqué sur le widget
+    // - configuration : configuration de la commande
+    //   - min / max : valeurs minimale et maximale (commandes numériques)
+    //   - repeat : répétition des valeurs identiques "jamais" (true), false = "toujours"
+    //   - calcul : formule de calcul (ex. #value#*100) ; historizeRound : arrondi de l'historique
+    // - baro : réglages propres au plugin (n'existent pas dans Jeedom)
+    //   - calculs : types de calcul (un seul pour ce plugin : tendance) qui créent la commande
+    //   - variant_cmd : valeurs remplaçant celles de la commande pour un type de calcul, mêmes clés et mêmes blocs (ex. "temperature": {"name": "{{Alerte Humidex}}"})
+    // L'ordre des commandes suit ce fichier. Réglages de création seulement : une commande existante n'est jamais modifiée.
+    "commands": [
+        {
+            "name": "dPdT",
+            "logicalId": "dPdT",
+            "type": "info",
+            "subtype": "numeric",
+            "template": "core::line",
+            "unit": "hPa/h",
+            "generic_type": "GENERIC_INFO",
+            "visible": false,
+            "configuration": {"repeat": true, "historizeRound": 2},
+            "baro": {"calculs": ["tendance"]}
+        },
+        {
+            "name": "{{Pression Atmosphérique}}",
+            "logicalId": "pressure",
+            "type": "info",
+            "subtype": "numeric",
+            "template": "core::line",
+            "unit": "hPa",
+            "generic_type": "WEATHER_PRESSURE",
+            "visible": false,
+            "configuration": {"repeat": true, "historizeRound": 2},
+            "baro": {"calculs": ["tendance"]}
+        },
+        {
+            "name": "{{Tendance}}",
+            "logicalId": "td",
+            "type": "info",
+            "subtype": "string",
+            "template": "default",
+            "generic_type": "WEATHER_CONDITION",
+            "visible": true,
+            "display": {"iconName": true},
+            "configuration": {"repeat": true},
+            "baro": {"calculs": ["tendance"]}
+        },
+        {
+            "name": "{{Tendance numérique}}",
+            "logicalId": "td_num",
+            "type": "info",
+            "subtype": "numeric",
+            "template": "baro::tendance",
+            "generic_type": "GENERIC_INFO",
+            "visible": true,
+            "display": {"iconName": true, "stats": true},
+            "configuration": {"repeat": true, "max": 5},
+            "historized": true,
+            "baro": {"calculs": ["tendance"]}
+        }
+    ]
+}
