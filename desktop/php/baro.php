@@ -133,6 +133,14 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <!-- Paramètres spéficique de l'équipement -->
                             <legend><i class="fas fa-cogs"></i> {{Paramètres spécifiques}}</legend>
                             <div class="form-group">
+                                <label class="col-sm-4 control-label">{{Recopie de la mesure}}
+                                    <sup><i class="fas fa-question-circle" title="{{Cocher pour recopier la mesure choisie ci-dessous (pression atmosphérique) dans une commande info de l'équipement. Décoché : cette commande n'est pas créée, et celle déjà créée n'est plus mise à jour (elle peut être supprimée).}}"></i></sup>
+                                </label>
+                                <div class="col-sm-6">
+                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="copySourceCmd">{{Recopier la donnée du paramètre dans la commande}}</label>
+                                </div>
+                            </div>
+                            <div class="form-group">
                                 <label class="col-sm-4 control-label">{{Pression Atmosphérique}}
                                     <sup><i class="fas fa-question-circle" title="{{(hPa) Pression atmosphérique réelle sur le site.}}"></i></sup>
                                 </label>
@@ -144,6 +152,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                         </span>
                                     </div>
                                 </div>
+                                <div class="col-sm-2"><span class="baroValue" data-key="pression"></span></div>
                             </div>
                         </div>
 

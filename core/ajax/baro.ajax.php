@@ -24,6 +24,8 @@ try {
         throw new Exception(__('401 - Accès non autorisé', __FILE__));
     }
 
+    ajax::init();
+
     if (init('action') == 'getBaro') {
         $baro = baro::byId(init('id'));
         if (!is_object($baro)) {
@@ -35,6 +37,21 @@ try {
             $cmd_info = utils::o2a($cmd);
             $cmd_info['value'] = $cmd->execCmd(null, 0);
             $return['cmd'][] = $cmd_info;
+        }
+        ajax::success($return);
+    }
+
+    // Valeur actuelle des commandes choisies dans la configuration (affichée après chaque champ)
+    if (init('action') == 'getValues') {
+        $values = json_decode((string) init('values'), true);
+        $return = array();
+        foreach ((is_array($values) ? $values : array()) as $key => $value) {
+            $cmd = cmd::byId(str_replace('#', '', jeedom::fromHumanReadable(trim((string) $value))));
+            // Lecture seule : uniquement les commandes info (une commande action ne doit jamais être exécutée ici)
+            if (is_object($cmd) && $cmd->getType() != 'info') {
+                $cmd = null;
+            }
+            $return[$key] = is_object($cmd) ? array('value' => (string) $cmd->execCmd(), 'unit' => $cmd->getUnite(), 'hist' => (int) $cmd->getIsHistorized()) : null;
         }
         ajax::success($return);
     }
@@ -53,10 +70,6 @@ try {
 
     throw new Exception(__('Aucune methode correspondante à : ', __FILE__) . init('action'));
     /*     * *********Catch exeption*************** */
-} catch (Exception $e) {
-    if (version_compare(jeedom::version(), '4.4', '>=')) {
-        ajax::error(displayException($e), $e->getCode());
-    } else {
-        ajax::error(displayExeption($e), $e->getCode());
-    }
+} catch (Throwable $e) {
+    ajax::error(displayException($e), $e->getCode());
 }

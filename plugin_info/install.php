@@ -75,36 +75,45 @@ function baro_update()
         config::save('functionality::cronHourly::enable', 0, 'baro');
     }
 
+    baro_removeOldFiles();
+
     $plugin = plugin::byId('baro');
     $eqLogics = eqLogic::byType($plugin->getId());
-    log::add('baro', 'debug', '│ :fg-warning:' . (__('Étape', __FILE__)) . ' 1/4 :/fg:───▶︎ ' . (__('Mise en place des nouveautés', __FILE__)));
+    log::add('baro', 'debug', '│ :fg-warning:' . (__('Étape', __FILE__)) . ' 1/3 :/fg:───▶︎ ' . (__('Mise en place des nouveautés', __FILE__)));
     foreach ($eqLogics as $eqLogic) {
-        //updateLogicalId($eqLogic, 'tendance', 'td');
-        //updateLogicalId($eqLogic, 'tendance_num', 'td_num');
-        updateLogicalId($eqLogic, 'pressure', null, 2, 'Pression Atmosphérique');
-        updateLogicalId($eqLogic, 'dPdT', null, 2);
-    }
-    log::add('baro', 'debug', '│ :fg-warning:' . (__('Étape', __FILE__)) . ' 2/4 :/fg:───▶︎ ' . (__('Suppression des commandes obsolètes', __FILE__)));
-
-    //resave eqs for new cmd:
-    log::add('baro', 'debug', '│ :fg-warning:' . (__('Étape', __FILE__)) . ' 3/4 :/fg:───▶︎ ' . (__('Sauvegarde des équipements', __FILE__)));
-    try {
-        $eqs = eqLogic::byType('baro');
-        foreach ($eqs as $eq) {
-            $eq->save(true);
+        //baro_updateLogicalId($eqLogic, 'tendance', 'td');
+        //baro_updateLogicalId($eqLogic, 'tendance_num', 'td_num');
+        baro_updateLogicalId($eqLogic, 'pressure', null, 2, 'Pression Atmosphérique');
+        baro_updateLogicalId($eqLogic, 'dPdT', null, 2);
+        // Recopie de la mesure (case "Recopier la donnée du paramètre dans la commande") : conservée pour les équipements qui ont déjà ces commandes, désactivée pour les autres
+        if ($eqLogic->getConfiguration('copySourceCmd', '') === '') {
+            $copy = 0;
+            foreach (array('pressure') as $logicalId) {
+                if (is_object($eqLogic->getCmd('info', $logicalId))) {
+                    $copy = 1;
+                    break;
+                }
+            }
+            $eqLogic->setConfiguration('copySourceCmd', $copy);
+            $eqLogic->save(true);
+            log::add('baro', 'debug', '│ ───▶︎ ' . $eqLogic->getHumanName() . ' : ' . __('Recopie de la mesure', __FILE__) . ' = ' . $copy);
         }
-    } catch (Exception $e) {
-        $e = print_r($e, 1);
-        log::add('baro', 'error', '[ALERT] baro_update ERROR: ' . $e);
     }
-    log::add('baro', 'debug', '│ :fg-warning:' . (__('Étape', __FILE__)) . ' 4/4 :/fg:───▶︎ ' . (__('Mise à jour des équipements', __FILE__)));
-    //message::add('Plugin Tendance Baro', 'Merci pour la mise à jour de ce plugin, consultez le changelog.');
-    foreach (eqLogic::byType('baro') as $baro) {
-        $baro->getInformations();
+    log::add('baro', 'debug', '│ :fg-warning:' . (__('Étape', __FILE__)) . ' 2/3 :/fg:───▶︎ ' . (__('Suppression des commandes obsolètes', __FILE__)));
+
+    log::add('baro', 'debug', '│ :fg-warning:' . (__('Étape', __FILE__)) . ' 3/3 :/fg:───▶︎ ' . (__('Sauvegarde des équipements', __FILE__)));
+    // Sauvegarde complète (postSave) : nouvelles commandes créées puis valeurs mises à jour pour les équipements actifs
+    // Erreur d'un équipement (configuration incomplète) déjà ajoutée au log par le plugin : la mise à jour continue avec les suivants
+    foreach (eqLogic::byType('baro') as $eq) {
+        try {
+            $eq->save();
+        } catch (Throwable $e) {
+        }
     }
 }
 
-function updateLogicalId($eqLogic, $from, $to, $_historizeRound = null, $name = null)
+// Fonctions préfixées par l'id du plugin : pas de conflit avec les mêmes fonctions d'un autre plugin chargées dans le même processus PHP
+function baro_updateLogicalId($eqLogic, $from, $to, $_historizeRound = null, $name = null)
 {
     $command = $eqLogic->getCmd(null, $from);
     if (is_object($command)) {
@@ -119,6 +128,30 @@ function updateLogicalId($eqLogic, $from, $to, $_historizeRound = null, $name = 
             $command->setName($name);
         }
         $command->save(true);
+    }
+}
+
+// Fichiers des anciennes versions supprimés à la mise à jour (la mise à jour du plugin ne retire pas les fichiers absents de la nouvelle version)
+function baro_removeOldFiles()
+{
+    $oldFiles = array(
+        // Fichier de présentation du dépôt GitHub, inutile dans Jeedom
+        'README.md',
+        // Anciennes icônes de la tendance (remplacées par tendance_N_light.svg et tendance_N_dark.svg)
+        'core/template/img/tendance_0.png',
+        'core/template/img/tendance_1.png',
+        'core/template/img/tendance_2.png',
+        'core/template/img/tendance_3.png',
+        'core/template/img/tendance_4.png',
+        'core/template/img/tendance_5.png',
+    );
+    $root = dirname(__FILE__) . '/../';
+    foreach ($oldFiles as $oldFile) {
+        if (!file_exists($root . $oldFile)) {
+            continue;
+        }
+        unlink($root . $oldFile);
+        log::add('baro', 'debug', '| :fg-info:───▶︎ ' . __('Suppression du fichier', __FILE__) . ' ::/fg: ' . $oldFile);
     }
 }
 
