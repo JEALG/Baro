@@ -1,9 +1,9 @@
 {
     "plugins\/baro\/core\/ajax\/baro.ajax.php": {
         "401 - Accès non autorisé": "401 - Accesso non autorizzato",
-        "Aucune methode correspondante à : ": "Nessun metodo corrispondente a :",
+        "Aucune méthode correspondante à : ": "Nessun metodo corrispondente a : ",
         "Baro eqLogic non trouvé : ": "Baro eqLogic non trovato :",
-        "Plugin inconnu vérifier l\\'ID": "Verifica ID plugin sconosciuto"
+        "Plugin inconnu, vérifier l\\'ID": "Verifica ID plugin sconosciuto"
     },
     "plugins\/baro\/core\/class\/baro.class.php": {
         "Alerte en cours": "Allerta in corso",
@@ -32,7 +32,6 @@
         "Détails des équipements": "Dettagli dei dispositivi",
         "En baisse": "In calo",
         "En hausse": "In aumento",
-        "Etat alerte rosée": "Stato di allerta rugiada",
         "Faible risque de gelures": "Basso rischio di congelamento",
         "Faible risque de gelures et d’hypothermie": "Basso rischio di congelamento e ipotermia",
         "Fichier de description des commandes illisible": "File di descrizione dei comandi illeggibile",
@@ -66,7 +65,7 @@
         "Offset Température": "Offset di temperatura",
         "Ordre": "Ordine",
         "Oui": "Sì",
-        "Pas d\\'action pour la commande execute": "Nessuna azione per il comando esegui",
+        "Pas d\\'action pour la commande exécutée": "Nessuna azione per il comando esegui",
         "Pas d\\'alerte": "Nessuna allerta",
         "Pas de risque de gelures ni d’hypothermie (pour une exposition normale)": "Nessun rischio di congelamento o ipotermia (per un'esposizione normale)",
         "Point de Givrage": "Punto di congelamento",
@@ -86,7 +85,7 @@
         "Sensation d\\'inconfort assez grande. Prudence. Ralentir certaines activités en plein air.": "Livello di disagio abbastanza elevato. Esercitare cautela. Rallentare alcune attività all'aperto.",
         "Sensation d\\'inconfort généralisée. Danger. Éviter les efforts.": "Sensazione di disagio generale. Pericolo. Evitare lo sforzo.",
         "Sensation d\\'inconfort plus ou moins grande": "Diversi gradi di disagio",
-        "Sensation de bien être": "Una sensazione di benessere",
+        "Sensation de bien-être": "Una sensazione di benessere",
         "Sensation de frais ou de froid": "Sensazione di fresco o freddo",
         "Seuil Alerte Haute": "Soglia di allarme alta",
         "Seuil Alerte Humidex": "Soglia di allarme Humidex",
@@ -108,7 +107,7 @@
         "Type de générique": "Tipo di crediti",
         "Variable": "Variabile",
         "Vitesse du Vent": "Velocità del vento",
-        "Volume specifique [variable : v]": "Volume specifico [variabile : v]",
+        "Volume spécifique [variable : v]": "Volume specifico [variabile : v]",
         "Vérifier l\\'équipement source": "Verificare il dispositivo sorgente",
         "doit être activé": "deve essere attivata",
         "doit être un nombre": "deve essere un numero",
@@ -121,7 +120,8 @@
         "nulle, calcul avec": "nulla, calcolo con",
         "pour l\\'équipement": "per le apparecchiature",
         "trop faible pour le calcul": "troppo bassa per il calcolo",
-        "valeur par défaut": "valore predefinito"
+        "valeur par défaut": "valore predefinito",
+        "État alerte rosée": "Stato di allerta rugiada"
     },
     "plugins\/baro\/core\/config\/json\/cmd\/baro.json": {
         "Alerte Humidex": "Allarme Humidex",
@@ -138,7 +138,6 @@
         "Commande information liée": "Comando info collegato",
         "Commande introuvable": "Comando non trovato",
         "Configuration avancée": "Configurazione avanzata",
-        "Etes-vous sûr de vouloir récréer toutes les commandes ? Cela va supprimer les commandes existantes": "Siete sicuri di voler ricreare tutti i comandi? Questo eliminerà i comandi esistenti",
         "Historique de la commande activé": "Cronologia del comando attivata",
         "Historique de la commande non activé : nécessaire au calcul de la tendance": "Cronologia del comando non attivata: necessaria per il calcolo della tendenza",
         "Historiser": "Storicizza",
@@ -154,7 +153,8 @@
         "Supprimer la commande": "Elimina il comando",
         "Tester": "Prova",
         "Unité": "Unità",
-        "Valider": "Convalida"
+        "Valider": "Convalida",
+        "Êtes-vous sûr de vouloir recréer toutes les commandes ? Cela va supprimer les commandes existantes": "Siete sicuri di voler ricreare tutti i comandi? Questo eliminerà i comandi esistenti"
     },
     "plugins\/baro\/desktop\/php\/baro.php": {
         "(hPa) Pression atmosphérique réelle sur le site.": "(hPa) Pressione atmosferica effettiva in loco.",

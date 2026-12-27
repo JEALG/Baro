@@ -1,9 +1,9 @@
 {
     "plugins\/baro\/core\/ajax\/baro.ajax.php": {
         "401 - Accès non autorisé": "401 - Unauthorized Access",
-        "Aucune methode correspondante à : ": "No method corresponding to:",
+        "Aucune méthode correspondante à : ": "No method corresponding to: ",
         "Baro eqLogic non trouvé : ": "Baro eqLogic not found :",
-        "Plugin inconnu vérifier l\\'ID": "Plugin unknown check ID"
+        "Plugin inconnu, vérifier l\\'ID": "Unknown plugin, check the ID"
     },
     "plugins\/baro\/core\/class\/baro.class.php": {
         "Alerte en cours": "Alert in progress",
@@ -21,7 +21,7 @@
         "Calcul du point de rosée": "Dew point calculation",
         "Cas Actuel N°": "Current case no",
         "Chaud": "Hot",
-        "Configuration :": "Configuration :",
+        "Configuration :": "Configuration:",
         "Coup de chaleur imminent (danger de mort).": "Imminent heat stroke (life-threatening).",
         "Création Commande": "Command creation",
         "Création des commandes": "Commands creation",
@@ -32,7 +32,6 @@
         "Détails des équipements": "Equipment details",
         "En baisse": "Falling",
         "En hausse": "Rising",
-        "Etat alerte rosée": "Dew alert status",
         "Faible risque de gelures": "Low risk of frostbite",
         "Faible risque de gelures et d’hypothermie": "Low risk of frostbite and hypothermia",
         "Fichier de description des commandes illisible": "Unreadable command description file",
@@ -66,7 +65,7 @@
         "Offset Température": "Offset Temperature",
         "Ordre": "Order",
         "Oui": "Yes",
-        "Pas d\\'action pour la commande execute": "No action for execute command",
+        "Pas d\\'action pour la commande exécutée": "No action for the executed command",
         "Pas d\\'alerte": "No alert",
         "Pas de risque de gelures ni d’hypothermie (pour une exposition normale)": "No risk of frostbite or hypothermia (for normal exposure)",
         "Point de Givrage": "Icing Point",
@@ -86,7 +85,7 @@
         "Sensation d\\'inconfort assez grande. Prudence. Ralentir certaines activités en plein air.": "Fairly high level of discomfort. Use caution. Slow down some outdoor activities.",
         "Sensation d\\'inconfort généralisée. Danger. Éviter les efforts.": "Generalized feeling of discomfort. Danger. Avoid exertion.",
         "Sensation d\\'inconfort plus ou moins grande": "Varying degrees of discomfort",
-        "Sensation de bien être": "A feeling of well-being",
+        "Sensation de bien-être": "A feeling of well-being",
         "Sensation de frais ou de froid": "Feeling cool or cold",
         "Seuil Alerte Haute": "High alert threshold",
         "Seuil Alerte Humidex": "Humidex Alert Threshold",
@@ -108,7 +107,7 @@
         "Type de générique": "Generic type",
         "Variable": "Variable",
         "Vitesse du Vent": "Wind speed",
-        "Volume specifique [variable : v]": "Specific volume [variable : v]",
+        "Volume spécifique [variable : v]": "Specific volume [variable : v]",
         "Vérifier l\\'équipement source": "Check the source device",
         "doit être activé": "must be activated",
         "doit être un nombre": "must be a number",
@@ -121,7 +120,8 @@
         "nulle, calcul avec": "is zero, calculation with",
         "pour l\\'équipement": "for equipment",
         "trop faible pour le calcul": "too low for the calculation",
-        "valeur par défaut": "default value"
+        "valeur par défaut": "default value",
+        "État alerte rosée": "Dew alert status"
     },
     "plugins\/baro\/core\/config\/json\/cmd\/baro.json": {
         "Alerte Humidex": "Humidex alert",
@@ -138,7 +138,6 @@
         "Commande information liée": "Command related information",
         "Commande introuvable": "Command not found",
         "Configuration avancée": "Advanced configuration",
-        "Etes-vous sûr de vouloir récréer toutes les commandes ? Cela va supprimer les commandes existantes": "Are you sure you want to recreate all the commands? This will delete the existing commands",
         "Historique de la commande activé": "Command history enabled",
         "Historique de la commande non activé : nécessaire au calcul de la tendance": "Command history not enabled: required for the trend calculation",
         "Historiser": "Historize",
@@ -154,7 +153,8 @@
         "Supprimer la commande": "Delete command",
         "Tester": "Test",
         "Unité": "Unit",
-        "Valider": "Validate"
+        "Valider": "Validate",
+        "Êtes-vous sûr de vouloir recréer toutes les commandes ? Cela va supprimer les commandes existantes": "Are you sure you want to recreate all the commands? This will delete the existing commands"
     },
     "plugins\/baro\/desktop\/php\/baro.php": {
         "(hPa) Pression atmosphérique réelle sur le site.": "(hPa) Actual atmospheric pressure on site.",
