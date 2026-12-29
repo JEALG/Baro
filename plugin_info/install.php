@@ -37,11 +37,8 @@ function baro_install()
 
 function baro_update()
 {
-    // Pas de clé API (aucune API plugin exposée) : purge d'une éventuelle clé existante
-    $pluginId = basename(realpath(__DIR__ . '/..'));
-    config::remove('api', $pluginId);
-    config::remove("api::{$pluginId}::mode");
-    config::remove("api::{$pluginId}::restricted");
+    // Pas de clé API (aucune API plugin exposée) : purge d'une éventuelle clé héritée
+    baro_removeApiKey();
 
     $cron = cron::byClassAndFunction('baro', 'pull');
     if (is_object($cron)) {
@@ -104,6 +101,9 @@ function baro_update()
         } catch (Throwable $e) {
         }
     }
+
+    // Sécurité : si une clé API subsiste malgré la purge, la désactiver et la restreindre
+    baro_disableApiKey();
 }
 
 // Fonctions préfixées par l'id du plugin : pas de conflit avec les mêmes fonctions d'un autre plugin chargées dans le même processus PHP
@@ -156,10 +156,7 @@ function baro_remove()
         $cron->remove();
     }
     // Suppression Clef API
-    $pluginId = basename(realpath(__DIR__ . '/..'));
-    config::remove('api', $pluginId);
-    config::remove("api::{$pluginId}::mode");
-    config::remove("api::{$pluginId}::restricted");
+    baro_removeApiKey();
 }
 
 // Correction du 27/12/2026 : formule de calcul réduite à un nombre (ex. "360", reste d'anciennes versions de la création des commandes) : la commande valait toujours ce nombre ; formule supprimée
@@ -175,5 +172,23 @@ function baro_removeConstantCalcul()
                 log::add('baro', 'debug', '│ ───▶︎ ' . $eqLogic->getHumanName() . ' : ' . $cmd->getName() . ' : ' . __('formule de calcul incorrecte supprimée', __FILE__) . ' (' . $calcul . ')');
             }
         }
+    }
+}
+// Purge d'une éventuelle clé API héritée (aucune API plugin exposée) : appelée au début de update et dans remove
+function baro_removeApiKey()
+{
+    $pluginId = basename(realpath(__DIR__ . '/..'));
+    config::remove('api', $pluginId);
+    config::remove("api::{$pluginId}::mode");
+    config::remove("api::{$pluginId}::restricted");
+}
+
+// Sécurité : si une clé API subsiste malgré la purge, la désactiver et la restreindre
+function baro_disableApiKey()
+{
+    $pluginId = basename(realpath(__DIR__ . '/..'));
+    if (config::byKey('api', $pluginId) !== '') {
+        config::save("api::{$pluginId}::mode", 'disable');
+        config::save("api::{$pluginId}::restricted", 1);
     }
 }
