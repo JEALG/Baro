@@ -20,13 +20,6 @@ require_once dirname(__FILE__) . '/../../../core/php/core.inc.php';
 
 function baro_install()
 {
-    //Clef API    
-    jeedom::getApiKey('baro');
-    $pluginId = basename(realpath(__DIR__ . '/..'));
-    config::save('api', config::genKey(), $pluginId);
-    config::save("api::{$pluginId}::mode", 'disable');
-    config::save("api::{$pluginId}::restricted", 1);
-
     // Config CRON
     config::save('functionality::cron5::enable', 0, 'baro');
     config::save('functionality::cron10::enable', 0, 'baro');
@@ -44,11 +37,11 @@ function baro_install()
 
 function baro_update()
 {
-    // Clef API
-    jeedom::getApiKey('baro');
+    // Pas de clé API (aucune API plugin exposée) : purge d'une éventuelle clé existante
     $pluginId = basename(realpath(__DIR__ . '/..'));
-    config::save("api::{$pluginId}::mode", 'disable');
-    config::save("api::{$pluginId}::restricted", 1);
+    config::remove('api', $pluginId);
+    config::remove("api::{$pluginId}::mode");
+    config::remove("api::{$pluginId}::restricted");
 
     $cron = cron::byClassAndFunction('baro', 'pull');
     if (is_object($cron)) {
