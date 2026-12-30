@@ -29,7 +29,7 @@ try {
     if (init('action') == 'getBaro') {
         $baro = baro::byId(init('id'));
         if (!is_object($baro)) {
-            throw new Exception(__('Plugin inconnu vérifier l\'ID', __FILE__));
+            throw new Exception(__('Plugin inconnu, vérifier l\'ID', __FILE__));
         }
         $return = utils::o2a($baro);
         $return['cmd'] = array();
@@ -68,7 +68,7 @@ try {
         ajax::success();
     }
 
-    throw new Exception(__('Aucune methode correspondante à : ', __FILE__) . init('action'));
+    throw new Exception(__('Aucune méthode correspondante à : ', __FILE__) . init('action'));
     /*     * *********Catch exeption*************** */
 } catch (Throwable $e) {
     ajax::error(displayException($e), $e->getCode());

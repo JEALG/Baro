@@ -1,4 +1,6 @@
-<div class="eqLogic eqLogic-widget mtw-widget mtw-mobile #eqLogic_class# #class#" data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#" data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" data-meteo="#meteo_data#" style="#style#">
+<div class="eqLogic eqLogic-widget mtw-widget mtw-mobile #eqLogic_class# #class#" data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#" data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" style="#style#">
+	<!-- Données du widget dans un élément interne : au redessin (refreshWidget), le core garde le div .eqLogic et ses anciens attributs, seul son contenu est remplacé -->
+	<div class="mtw-data" hidden data-meteo="#meteo_data#"></div>
 	<center class="widget-name">
 		<span class="warning" title="#alert_name#"><i class='#alert_icon#'></i></span>
 		<span class="cmd refresh pull-right cursor" data-cmd_id="#refresh_id#"><i class="fas fa-sync"></i></span>
@@ -7,6 +9,24 @@
 	<div class="mtw-body"></div>
 	<script>
 		(function() {
+			// Mises à jour en direct des commandes info : le core (jeedom.cmd.addUpdateFunction) ignore une fonction dont le texte est identique
+			// à une fonction déjà enregistrée pour la commande ; après un redessin du widget, la nouvelle fonction serait refusée et l'ancienne
+			// viserait des éléments retirés de la page. Une seule fonction commune par commande (acceptée une fois), qui appelle les fonctions
+			// des widgets affichés ; celles dont l'élément n'est plus dans la page sont retirées
+			if (!window.mtwWatch) {
+				window.mtwWatchers = {};
+				window.mtwWatchDispatch = function(_options) {
+					var id = String(_options.cmd_id);
+					window.mtwWatchers[id] = (window.mtwWatchers[id] || []).filter(function(w) { return document.body.contains(w.el); });
+					window.mtwWatchers[id].forEach(function(w) { w.fn(_options); });
+				};
+				window.mtwWatch = function(_id, _el, _fn) {
+					if (!_id) return;
+					_id = String(_id);
+					(window.mtwWatchers[_id] = window.mtwWatchers[_id] || []).push({el: _el, fn: _fn});
+					jeedom.cmd.addUpdateFunction(_id, window.mtwWatchDispatch);
+				};
+			}
 			// Styles du widget (desktop/css/meteo_widget.css du plugin), chargés une seule fois par page et par plugin
 			if (!document.getElementById('mtw-widget-css-#meteo_plugin#')) {
 				var css = document.createElement('link');
@@ -30,7 +50,7 @@
 				}
 			}
 			var d = {};
-			try { d = JSON.parse(root.getAttribute('data-meteo') || '{}'); } catch (e) { return; }
+			try { d = JSON.parse(root.querySelector('.mtw-data').getAttribute('data-meteo') || '{}'); } catch (e) { return; }
 			var T = d.txt || {};
 			var body = root.querySelector('.mtw-body');
 			var el = function(tag, css, text) {
@@ -46,8 +66,7 @@
 				if (!(ref.id in val)) val[ref.id] = ref.value;
 				if (!painters[ref.id]) {
 					painters[ref.id] = [];
-					jeedom.cmd.addUpdateFunction(ref.id, function(_options) {
-						if (!document.body.contains(root)) return;
+					window.mtwWatch(ref.id, root.querySelector('.mtw-data'), function(_options) {
 						val[ref.id] = String(_options.value);
 						painters[ref.id].forEach(function(fn) { fn(); });
 					});
@@ -69,29 +88,6 @@
 			// Thème sombre de Jeedom : icônes de la tendance en version sombre
 			var dark = function() {
 				return /dark/i.test(document.body.getAttribute('data-theme') || '');
-			};
-			// Statistiques (option du core) : min | moyenne | max sur la période de calcul, tendance
-			var statsNode = function(item) {
-				if (!item.stats) return null;
-				var node = el('span', 'mtw-stats', item.stats.min + ' | ' + item.stats.avg + ' | ' + item.stats.max);
-				node.title = T.stats.replace('%s', item.stats.hours);
-				return node;
-			};
-			// Tendance (commande historisée) : petite icône après la valeur, sens au survol
-			var trendNode = function(item) {
-				if (!item.trend) return null;
-				var node = el('i', item.trend.icon + ' mtw-trendicon' + (item.trend.up ? ' mtw-up' : (item.trend.down ? ' mtw-down' : '')));
-				node.title = item.trend.up ? T.trendUp : (item.trend.down ? T.trendDown : T.trendStable);
-				return node;
-			};
-			// Valeur et sa tendance dans un même bloc
-			var withTrend = function(node, item) {
-				var trend = trendNode(item);
-				if (!trend) return node;
-				var box = el('span', 'mtw-valtrend');
-				box.appendChild(node);
-				box.appendChild(trend);
-				return box;
 			};
 			// Direction du vent : degrés (0 à 360) ou point cardinal (texte traduit ou anglais) en degrés
 			var DIRS = String(T.dirs || '').split(',');
@@ -124,12 +120,24 @@
 				var needle = add(svg, 'g', {'class': 'mtw-compass-needle'});
 				add(needle, 'path', {d: 'M20 13 L26 32 L20 28 L14 32 Z'});
 				historyLink(svg, item.dir);
+				// Vent de direction variable sans plage (VRB, plugin Metar) : pas de direction (la commande vaut 0)
+				var vrb = function() {
+					if (!item.dirVrb || get(item.dirVrb) !== '1') return false;
+					var from = parseFloat(get(item.dirVrbMin)), to = parseFloat(get(item.dirVrbMax));
+					return !(from > 0 || to > 0);
+				};
 				var paint = function() {
 					var raw = get(item.dir);
-					var deg = degrees(raw);
+					var deg = vrb() ? null : degrees(raw);
 					needle.style.display = (deg === null) ? 'none' : '';
 					dirText.textContent = '';
-					if (deg === null) return;
+					if (deg === null) {
+						if (vrb()) {
+							dirText.textContent = T.variable || 'Variable';
+							dirText.title = (item.dirLabel ? item.dirLabel + ' : ' : '') + dirText.textContent;
+						}
+						return;
+					}
 					needle.setAttribute('transform', 'rotate(' + ((deg + 180) % 360) + ' 20 25)');
 					var name = DIRS[Math.round(deg / 22.5) % 16] || '';
 					var label = (item.dirLabel ? item.dirLabel + ' : ' : '') + name + ' (' + Math.round(deg) + '°)';
@@ -140,6 +148,9 @@
 				};
 				paint();
 				watch(item.dir, paint);
+				watch(item.dirVrb, paint);
+				watch(item.dirVrbMin, paint);
+				watch(item.dirVrbMax, paint);
 				box.appendChild(svg);
 				box.appendChild(dirText);
 				return box;
@@ -208,7 +219,8 @@
 			}
 			hero.appendChild(art);
 			var main = el('div', 'mtw-main');
-			main.appendChild(el('div', 'mtw-type', H.label || ''));
+			// Titre du type de calcul, sauf s'il répète le nom d'une valeur principale (ex. Température ressentie)
+			if (!(H.mains || []).some(function(item) { return (H.mains.length > 1) && item.label === H.label; })) main.appendChild(el('div', 'mtw-type', H.label || ''));
 			// Valeurs principales : une grande valeur, ou plusieurs côte à côte avec leur nom (température ressentie et humidex)
 			var mains = H.mains || [];
 			if (mains.length) {
@@ -218,10 +230,8 @@
 					var big = el('div', 'mtw-big');
 					big.title = item.label;
 					live(big, item);
-					block.appendChild(withTrend(big, item));
+					block.appendChild(big);
 					if (mains.length > 1) block.appendChild(el('div', 'mtw-biglabel', item.label));
-					var stats = statsNode(item);
-					if (stats) block.appendChild(stats);
 					bigs.appendChild(block);
 				});
 				main.appendChild(bigs);
@@ -262,6 +272,7 @@
 				main.appendChild(scale);
 			}
 			// Mesures choisies dans la configuration : blocs côte à côte (icône colorée, valeur en grand, nom en dessous)
+			var measuresLine = null;
 			if ((d.measures || []).length) {
 				var line = el('div', 'mtw-measures');
 				d.measures.forEach(function(item) {
@@ -274,14 +285,16 @@
 					}
 					var value = el('span', 'mtw-chip-value');
 					live(value, item);
-					chip.appendChild(withTrend(value, item));
+					chip.appendChild(value);
 					chip.appendChild(el('span', 'mtw-chip-label', item.label));
 					line.appendChild(chip);
 				});
-				main.appendChild(line);
+				measuresLine = line;
 			}
 			hero.appendChild(main);
 			body.appendChild(hero);
+			// Mesures sous l'en-tête, sur toute la largeur de la tuile (grande image alignée sur les valeurs principales, pas sur les mesures)
+			if (measuresLine) body.appendChild(measuresLine);
 			// Alertes : carte par alerte (icône du phénomène, nom, état) ; alerte en cours : carte colorée selon son niveau, icône qui pulse
 			if ((d.alerts || []).length) {
 				var cards = el('div', 'mtw-alerts');
@@ -307,7 +320,7 @@
 				});
 				body.appendChild(cards);
 			}
-			// Autres résultats : tuiles (icône, valeur, libellé, statistiques)
+			// Autres résultats : tuiles (icône, valeur, libellé)
 			if ((d.tiles || []).length) {
 				var grid = el('div', 'mtw-tiles');
 				d.tiles.forEach(function(item) {
@@ -315,13 +328,63 @@
 					if (item.icon) tile.appendChild(el('i', item.icon));
 					var value = el('div', 'mtw-tile-value');
 					live(value, item);
-					tile.appendChild(withTrend(value, item));
+					tile.appendChild(value);
 					tile.appendChild(el('div', 'mtw-tile-label', item.label));
-					var stats = statsNode(item);
-					if (stats) tile.appendChild(stats);
 					grid.appendChild(tile);
 				});
 				body.appendChild(grid);
+			}
+			// Saison (option "Créer les commandes de la saison") : carte avec l'image animée de la saison, le nom,
+			// les jours écoulés et la prochaine saison. Image et valeurs mises à jour en direct ; image selon le thème.
+			if (d.season) {
+				var seasonNames = ['printemps', 'ete', 'automne', 'hiver'];
+				var card = el('div', 'mtw-season');
+				var art = el('img', 'mtw-season-art');
+				art.alt = '';
+				historyLink(art, d.season.ref);
+				card.appendChild(art);
+				var info = el('div', 'mtw-season-info');
+				var nameEl = el('div', 'mtw-season-name');
+				info.appendChild(nameEl);
+				var sinceEl = el('div', 'mtw-season-sub');
+				info.appendChild(sinceEl);
+				var nextEl = el('div', 'mtw-season-sub');
+				info.appendChild(nextEl);
+				card.appendChild(info);
+				var paintSeason = function() {
+					nameEl.textContent = get(d.season.ref);
+					var num = d.season.num ? parseInt(get(d.season.num), 10) : -1;
+					if (num >= 0 && num <= 3) {
+						art.style.display = '';
+						art.src = d.season.art + seasonNames[num] + (dark() ? '_dark.svg' : '.svg');
+					} else {
+						art.style.display = 'none';
+					}
+					var since = d.season.since ? get(d.season.since) : '';
+					sinceEl.textContent = (since !== '') ? (T.seasonSince + ' ' + since + ' ' + T.days) : '';
+				};
+				var paintNext = function() {
+					var next = d.season.next ? get(d.season.next) : '';
+					var days = d.season.nextDays ? get(d.season.nextDays) : '';
+					var parts = [];
+					if (next !== '') parts.push(next);
+					if (days !== '') parts.push(T.seasonIn + ' ' + days + ' ' + T.days);
+					nextEl.textContent = parts.join(' ');
+				};
+				paintSeason();
+				paintNext();
+				watch(d.season.ref, paintSeason);
+				if (d.season.num) watch(d.season.num, paintSeason);
+				if (d.season.since) watch(d.season.since, paintSeason);
+				if (d.season.next) watch(d.season.next, paintNext);
+				if (d.season.nextDays) watch(d.season.nextDays, paintNext);
+				if (window.MutationObserver) {
+					new MutationObserver(function() {
+						if (!document.body.contains(root)) return;
+						paintSeason();
+					}).observe(document.body, {attributes: true, attributeFilter: ['data-theme']});
+				}
+				body.appendChild(card);
 			}
 		})();
 	</script>
